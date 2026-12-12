@@ -341,9 +341,14 @@ void main() {
         final table = _scrollAround(tester, cell);
         expect(table.maxScrollExtent, greaterThan(100));
 
-        await _swipe(tester, tester.getCenter(cell), const Offset(-6, 0), steps: 20);
+        final from = tester.getCenter(cell);
+        await _swipe(tester, from, const Offset(-6, 0), steps: 20);
         expect(table.pixels, greaterThan(90));
         expect(_panel, findsNothing);
+        final before = table.pixels;
+        await _swipe(tester, from, const Offset(6, 0), steps: 12);
+        expect(table.pixels, lessThan(before));
+        expect(_drawer, findsNothing);
       });
     }
 

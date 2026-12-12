@@ -60,27 +60,12 @@ class DrawerDragRecognizer extends OneSequenceGestureRecognizer {
   /// 手势结束:带横向速度(像素/秒,向右为正),用来决定落到全开还是全关。
   final ValueChanged<double> onEnd;
 
-  /// 判定横向意图前要累计的位移。
-  ///
-  /// 固定 8 个逻辑像素:不能换成 `kPanSlop`(36px)这类更大的阈值再等。内部
-  /// 横向 `Scrollable` 还可能按设备的 `gestureSettings` 选不同的 touch slop,
-  /// 所以 `kTouchSlop`(18px)不是所有设备的实际阈值,也不能仅凭 8px 就保证
-  /// 抽屉总会先赢。关着时只接受向右的意图:这是拉开抽屉的方向,没有别的页面要翻。
-  ///
-  /// 回归要按真机节奏分小步移动:一个 move 跨 50px 会直接越线,掩盖竞争。
-  static const double _slop = 8.0;
-
-  /// 竖向让位的阈值:本实现固定取 `kTouchSlop`(18px),比横向判定宽松,
-  /// 确保「想滚列表」不会被误判成开抽屉。
+  /// 竖向让位的阈值:想滚列表时不打开抽屉。
   static const double _verticalSlop = kTouchSlop;
 
   /// 手指朝哪边滑算「拉开」:抽屉在左,向右。
   @protected
   double get openingSign => 1;
-
-  /// 关着时,朝拉开方向滑了 [distance] 是否够表态(已过 [_slop])。
-  @protected
-  bool opensAfter(double distance, PointerDeviceKind kind) => true;
 
   /// 手势结束([PointerUpEvent] 或 [PointerCancelEvent])时交给 [onEnd] 的速度。
   @protected
@@ -120,13 +105,15 @@ class DrawerDragRecognizer extends OneSequenceGestureRecognizer {
         stopTrackingPointer(event.pointer);
         return;
       }
-      if (_accum.dx.abs() < _slop) return;
+      // Match the inner horizontal drag threshold. It receives the event
+      // first and can claim the gesture before either closed panel does.
+      final open = isOpen();
+      final slop = open ? 8.0 : computeHitSlop(event.kind, gestureSettings);
+      if (open ? _accum.dx.abs() < slop : _accum.dx.abs() <= slop) return;
       // 横向意图成立。抽屉已开时左右都归抽屉(右继续拉开、左推回),
       // 关着时只认向右 —— 向左是横向滚动或快捷入口面板的方向,让给它们。
-      final open = isOpen();
       final towards = _accum.dx * openingSign;
       if (open || towards > 0) {
-        if (!open && !opensAfter(towards, event.kind)) return;
         _accepted = true;
         onStart();
         resolve(GestureDisposition.accepted);
@@ -173,13 +160,6 @@ class DrawerDragRecognizer extends OneSequenceGestureRecognizer {
 /// 右侧快捷入口面板的拖动:镜像抽屉,**向左**拉开、向右推回,同一根手指全程
 /// 归它,竖向让位和「绝不在 pointer down 表态」都一样。
 ///
-/// 只有一处不同:关着时向左要滑过设备的 touch slop(严格大于)才表态。横向
-/// 滚动的代码块、表格,图表和卡片堆的横滑用的是同一个阈值和同一个比较,而
-/// 事件先发给更靠里的识别器,所以手指下只要有这样的内容,一定是它先赢:向左
-/// 滑一直是它们的,不能被面板抢走。识别器不用知道手指下是什么。Android 的
-/// slop 约 8dp,和抽屉的判定距离相同;[gestureSettings] 要和 `Scrollable`
-/// 一样取自 MediaQuery,否则两边阈值不一致。
-///
 /// 系统把手指收走时(边缘返回手势)没有「甩」这回事:只看拉到了哪儿,否则向左
 /// 的速度会把面板甩开。
 class QuickPanelDragRecognizer extends DrawerDragRecognizer {
@@ -193,9 +173,6 @@ class QuickPanelDragRecognizer extends DrawerDragRecognizer {
 
   @override
   double get openingSign => -1;
-
-  @override
-  bool opensAfter(double distance, PointerDeviceKind kind) => distance > computeHitSlop(kind, gestureSettings);
 
   @override
   double endVelocity(PointerEvent event) => event is PointerCancelEvent ? 0 : super.endVelocity(event);
