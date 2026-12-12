@@ -105,6 +105,19 @@ versionCode = (年 - 2026) × 10^8 + MMDDhhmm      时钟固定按 UTC+8
 6. **内测期间**（`DOWNLOAD_ACCESS=key`）不加 `--github`，见下面「内测通道」。
 7. **验证**：在装着上一版的手机上 设置 → 关于 → 检查更新，走完下载和安装。
 
+## iPhone OTA（个人站 dsh.kiyotya.cn/install）
+
+个人 iPhone 用开发签名装包，不走官方线路，也不进上面这套资产：
+
+```sh
+tooling/ios/release-ota.sh --version 1.8.3                              # 只出包，产物留在 .harness-tmp/ota/
+tooling/ios/release-ota.sh --version 1.8.3 --upload --target ls:/home/work/www/webroot/default/kiyotya/dsh-go-ota/
+```
+
+脚本自己找 Mac 上的 wildcard 开发描述文件（`iOS Team Provisioning Profile: *`）和它携带的证书，签名免签归档产物，再生成 manifest、导入页和图标。描述文件没有 App Groups，所以分享扩展、小组件这些 `.appex` 拷包时被排除：能签它们的描述文件要先有开发者账号，而本机 Xcode 没有登录账号。主 App 不依赖那个分组，能原地覆盖上一版安装。
+
+服务端文件在 `ls` 机器的 `/home/work/www/webroot/default/kiyotya/dsh-go-ota/`（容器里挂成 `/root/nginx/html/kiyotya/dsh-go-ota/`）。nginx 用一条正则 `location ~ ^/install/(manifest-[0-9.]+\\.plist)$` 覆盖所有版本的 manifest，所以发新版只是换文件，不用改 vhost。
+
 ## 内测通道（go.chimneys.ai/beta）
 
 内测包不公开：人凭**密钥**在 `https://go.chimneys.ai/beta` 下载，已装的 App 凭构建时注入的**通道令牌**检查更新、App 内下载。两者分开：群里的密钥可以随时换、随时吊销，已装 App 照常收到更新。服务端是 `services/share-worker`（设计见 `docs/design/sharing.md`），凭据只以文件形式存在发版机器上，放在仓库之外：

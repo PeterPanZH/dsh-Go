@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>DSH Go · iPhone 安装</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      font: 16px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+      color: #f7fafc;
+      background: radial-gradient(circle at 30% 0%, #23345e 0, #101726 34%, #080b12 100%);
+    }
+    main { width: min(100%, 520px); }
+    .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; }
+    .brand img { width: 64px; height: 64px; border-radius: 15px; }
+    h1 { margin: 0; font-size: 28px; letter-spacing: -.4px; }
+    .meta { margin: 4px 0 0; color: #9aa7b8; font-size: 13px; }
+    .card {
+      padding: 22px;
+      border: 1px solid rgba(255,255,255,.09);
+      border-radius: 22px;
+      background: rgba(19, 27, 40, .82);
+      box-shadow: 0 18px 60px rgba(0,0,0,.28);
+      backdrop-filter: blur(18px);
+    }
+    .button {
+      display: block;
+      margin: 18px 0 12px;
+      padding: 15px 18px;
+      border-radius: 14px;
+      text-align: center;
+      text-decoration: none;
+      font-weight: 650;
+      color: #071018;
+      background: linear-gradient(135deg, #8fb4ff, #4f7cf5);
+    }
+    h2 { margin: 20px 0 8px; font-size: 14px; color: #d9e2ef; }
+    p, li { color: #aebaca; font-size: 13px; }
+    .secondary {
+      display: block;
+      width: 100%;
+      margin: 0 0 14px;
+      padding: 13px 16px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 13px;
+      background: rgba(255,255,255,.05);
+      color: #d9e2ef;
+      font: inherit;
+      font-weight: 550;
+      text-align: center;
+      text-decoration: none;
+    }
+    ul { margin: 8px 0 0; padding-left: 20px; }
+    code { color: #c3d4ff; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="brand">
+      <img src="icon.png" alt="DSH Go 图标">
+      <div>
+        <h1>DSH Go</h1>
+        <p class="meta">{{VERSION}} · iPhone / iPad · 开发签名</p>
+      </div>
+    </div>
+
+    <section class="card">
+      <p>点击下方按钮安装或更新。安装包为开发签名，仅限已登记 UDID 的设备；iPhone Duo 的折叠与展开布局已适配。</p>
+      <a class="button" href="itms-services://?action=download-manifest&amp;url={{INSTALL_URL}}">安装 / 更新 {{VERSION}}</a>
+      <button class="secondary" id="copy">复制安装链接</button>
+      <p id="hint">如果按钮无反应，请长按复制安装链接，然后在 Safari 地址栏粘贴打开。安装链接只能由 iOS Safari 处理，微信/QQ 等内置浏览器会忽略它。</p>
+      <a class="secondary" href="x-safari-https://{{HOST}}/install/">在 Safari 中打开本页</a>
+
+      <h2>这一版</h2>
+      <ul>
+{{NOTES}}
+      </ul>
+
+      <h2>说明</h2>
+      <p>OTA 安装需要 iOS 弹窗确认，无法静默覆盖。设备 UDID 变化或描述文件过期后需要重新签名并上传。</p>
+    </section>
+  </main>
+  <script>
+    const installLink = "itms-services://?action=download-manifest&url={{INSTALL_URL}}";
+    const copyButton = document.getElementById("copy");
+    const hint = document.getElementById("hint");
+    copyButton.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(installLink);
+        copyButton.textContent = "已复制，请到 Safari 地址栏粘贴";
+      } catch (_) {
+        prompt("复制安装链接到 Safari 地址栏", installLink);
+      }
+    });
+    if (/MicroMessenger|QQ\/|FBAN|FBAV|Instagram|Line\//i.test(navigator.userAgent)) {
+      hint.textContent = "当前是内置浏览器，无法直接安装。请点击“复制安装链接”，再到 Safari 地址栏粘贴打开。";
+    }
+  </script>
+</body>
+</html>
