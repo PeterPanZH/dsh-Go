@@ -102,7 +102,15 @@ codesign --verify --deep --strict "$buyer"
 
 dist="$work/dist"
 mkdir -p "$dist"
-ditto -c -k --keepParent "$work/Payload" "$dist/dsh-go-$version.ipa"
+# AppleDouble entries become unsigned resources when iOS extracts the IPA.
+ditto -c -k --norsrc --keepParent "$work/Payload" "$dist/dsh-go-$version.ipa"
+python3 - "$dist/dsh-go-$version.ipa" <<'ZIP'
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as archive:
+    for name in archive.namelist():
+        if any(part.startswith('._') or part == '__MACOSX' for part in name.split('/')):
+            raise SystemExit(f'Unexpected macOS metadata in IPA: {name}')
+ZIP
 
 cp "$APP/ios/Runner/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png" "$dist/icon.png"
 notes=$(python3 "$OTA/notes.py" "$ROOT/docs/changelog.md" "$version")
