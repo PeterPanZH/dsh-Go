@@ -2,6 +2,20 @@
 
 每个版本先中文、后英文。发版时把对应版本的正文（不含版本标题）作为 Release 正文，见 `docs/release.md`。
 
+## 1.8.3 · 2026-12-12
+
+### 中文
+
+#### 体验优化与稳定加固
+
+- **iPhone Duo 折叠屏布局收尾。** 展开状态下打开对话详情，弹层按可用宽度收窄，不再压住右侧系统栏；折叠状态下「新对话 / 语音通话 / 菜单」固定落在系统栏下方的圆角角落，展开后自动回到右栏，侧栏滑出与收回动画恢复正常。新增 669×951 这类折叠尺寸的布局回归用例，避免后续改动再把控件挤进系统栏。
+
+### English
+
+#### Improvements & Fixes
+
+- **iPhone Duo layout polish.** With the phone unfolded, the session detail sheet now narrows to the usable width instead of covering the right system bar; while folded, the New Chat / Voice Call / Menu keys stay in the rounded corner below the system bar and return to the rail once unfolded, and the sidebar slide animation is back. Added layout regressions at folded sizes such as 669×951 so later changes cannot push controls back under the system bar.
+
 ## 1.8.2 · 2026-12-11
 
 ### 中文
