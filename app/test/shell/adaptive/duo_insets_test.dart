@@ -6,7 +6,11 @@
 //   flutter test test/shell/adaptive/duo_insets_test.dart
 
 import 'package:dsh_app/state/adaptive_layout_state.dart';
+import 'package:dsh_app/state/agents_state.dart';
+import 'package:dsh_app/ui/agents/header_agents.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
+import 'package:dsh_app/ui/chat/model_sheet.dart';
+import 'package:dsh_app/ui/shell/home_shell.dart';
 import 'package:dsh_app/ui/session/session_detail_page.dart';
 import 'package:dsh_app/ui/shell/page_frame.dart';
 import 'package:flutter/material.dart';
@@ -54,19 +58,43 @@ void main() {
     expect(tester.getRect(find.byTooltip('返回')).left, 12);
   });
 
-  testWidgets('the chat header keeps 10 off a top edge that reports 0', (tester) async {
+  testWidgets('folded Duo places the menu at the top left', (tester) async {
     _duoWindow(tester, const Size(466, 678));
     await tester.pumpWidget(homeApp());
     await tester.pump(const Duration(milliseconds: 600));
 
-    // Folded: no rail, and the keys live in the rail's bottom corner.
     expect(find.byKey(const ValueKey('rail-menu')), findsNothing);
-    expect(find.byKey(const ValueKey('chat-menu')), findsNothing);
-    final menu = tester.getRect(find.byKey(const ValueKey('corner-menu')));
-    expect(menu.right, lessThanOrEqualTo(466));
-    expect(menu.bottom, greaterThan(678 - railWidth));
+    final menu = tester.getRect(find.byKey(const ValueKey('chat-menu')));
+    expect(menu.left, 12);
+    expect(menu.top, 16);
+    final call = tester.getRect(find.byKey(const ValueKey('corner-call')));
+    expect(call.left, greaterThanOrEqualTo(466 - railWidth));
+    expect(call.bottom, greaterThan(678 - railWidth));
     // The chat keeps clear of the rail.
     expect(tester.getRect(find.byType(ChatScreen)).right, lessThanOrEqualTo(466));
+  });
+
+  testWidgets('folded Duo puts the model above and members in the corner', (tester) async {
+    _duoWindow(tester, const Size(466, 678));
+    await tester.pumpWidget(
+      testApp(
+        HomeShell(chatBuilder: (openDrawer) => ChatScreen(onOpenDrawer: openDrawer, backdrop: false)),
+        overrides: [
+          ...homeOverrides(),
+          headerAgentsProvider('s1').overrideWith((ref) => const HeaderAgents(children: 1)),
+        ],
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+
+    final model = tester.getRect(find.byType(ModelChip));
+    final members = tester.getRect(find.byType(HeaderAgentsKey));
+    expect(model.right, 466 - railWidth - 12);
+    expect(model.top, lessThan(70));
+    expect(members.left, greaterThanOrEqualTo(466 - railWidth));
+    expect(members.bottom, 678 - gestureBar - 12);
+    expect(members.size, const Size.square(44));
   });
 
   testWidgets('the unfolded detail sheet stays inside the usable window', (tester) async {

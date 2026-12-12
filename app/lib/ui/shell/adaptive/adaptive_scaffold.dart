@@ -45,7 +45,7 @@ class AdaptiveChrome extends InheritedWidget {
       context.getInheritedWidgetOfExactType<AdaptiveChrome>()?.layout;
 
   /// The chat header draws its ≡ key (the rail carries its own).
-  bool get showsMenuKey => layout.left != LeftPane.rail && !cornerKeys;
+  bool get showsMenuKey => layout.left != LeftPane.rail;
 
   /// What the ≡ key says it does.
   String get menuTooltip => menuTooltipFor(layout);

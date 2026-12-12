@@ -15,7 +15,7 @@ import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../agents/header_agents.dart' show HeaderBack;
+import '../agents/header_agents.dart' show HeaderBack, HeaderCornerAgentsKey;
 import '../engine/file_sharing_actions.dart';
 import '../engine/root_maintenance_banner.dart';
 import '../../feel/feel.dart';
@@ -2031,6 +2031,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
               },
       ),
     };
+    final chrome = AdaptiveChrome.maybeOf(context);
+    final duoCorner = chrome?.cornerKeys ?? false;
     final narrow = MediaQuery.sizeOf(context).width < WindowClass.mediumMin;
     // Where a new conversation starts (the drawer's workspace, else the one a
     // remote host falls back to, so the host's start directory is never silent).
@@ -2303,7 +2305,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                     child: _HeaderAside(
                       aside: typing,
                       child: ChatHeader(
-                        keysStowed: AdaptiveChrome.maybeOf(context)?.cornerKeys ?? false,
+                        keysStowed: duoCorner,
                         scrolledUnder: sessionId == null ? null : _scrolledUnder,
                         title: title,
                         status: status,
@@ -2323,12 +2325,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                         onTitleTap: sessionId == null
                             ? null
                             : () => SessionDetailPage.open(context, sessionId, toggle: true),
-                        // A phone's conversation has no room for it beside its title: the
-                        // model is shown and picked at the composer's foot while typing.
-                        // A new chat's title is only 「新对话」, so the model takes the
-                        // header's right like on a wide window — picked before typing,
-                        // once there is an engine to send to.
-                        trailing: narrow && (sessionId != null || !connected)
+                        // On the folded Duo, moving the members key frees room for
+                        // the model picker here instead of in the composer.
+                        trailing: narrow && (!connected || (!duoCorner && sessionId != null))
                             ? null
                             : ModelChip(
                                 selection: sessionId == null ? pendingModel : chat?.model,
@@ -2687,7 +2686,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                         hasAttachments: _drafts.isNotEmpty,
                                         leading: AttachButton(onPressed: connected ? _attach : null),
                                         keyboardInset: MediaQuery.viewInsetsOf(context).bottom,
-                                        footer: _composerOpens(context) && !isChild
+                                        footer: _composerOpens(context) && !isChild && !duoCorner
                                             ? ComposerModelPill(
                                                 selection: sessionId == null ? pendingModel : chat?.model,
                                                 onSelected: _modelTarget(),
@@ -2735,12 +2734,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         ),
       ),
     );
-    // The Duo's windows put the system rail down the right edge; on a phone
-    // its bottom corner is where an app's keys belong, so ≡, ⌕ and 新对话
-    // move there and the bar keeps just the title.
-    final chrome = AdaptiveChrome.maybeOf(context);
-    final railInset = chrome?.cornerKeys ?? false ? chrome!.railInset : 0.0;
-    final cornerMenu = widget.onOpenDrawer;
+    // Keep corner actions below the Duo's system rail without narrowing their hit targets.
+    if (!duoCorner) return UiTrace(scope: 'chat', child: screen);
+    final railInset = chrome!.railInset;
     final cornerCall = isChild ? null : _callFromHeader;
     final cornerNewChat = sessionId == null || isChild || widget.back != null
         ? null
@@ -2748,20 +2744,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
             Feel.tick();
             ref.read(currentSessionProvider.notifier).select(null);
           };
-    Widget? cornerKey(String id, IconData icon, String tooltip, VoidCallback? onTap) => onTap == null
-        ? null
-        : GlassIconButton(key: ValueKey(id), icon: icon, tooltip: tooltip, onPressed: onTap);
+    Widget? cornerKey(String id, IconData icon, String tooltip, VoidCallback? onTap) =>
+        onTap == null ? null : GlassIconButton(key: ValueKey(id), icon: icon, tooltip: tooltip, onPressed: onTap);
     final cornerKeys = [
       cornerKey('corner-new-chat', AppIcons.newChat, l10n.commonNewChat, cornerNewChat),
       cornerKey('corner-call', AppIcons.call, l10n.speechCallTile, cornerCall),
-      cornerKey('corner-menu', AppIcons.menu, l10n.chatChats, cornerMenu),
     ].whereType<Widget>().toList();
-    if (railInset == 0) return UiTrace(scope: 'chat', child: screen);
     return UiTrace(
       scope: 'chat',
       child: Stack(
         children: [
-          Padding(padding: EdgeInsets.only(right: railInset), child: screen),
+          Padding(
+            padding: EdgeInsets.only(right: railInset),
+            child: screen,
+          ),
           Positioned(
             right: (railInset - 44) / 2,
             bottom: MediaQuery.paddingOf(context).bottom + 12,
@@ -2769,7 +2765,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
               key: const ValueKey('rail-corner-keys'),
               mainAxisSize: MainAxisSize.min,
               spacing: 8,
-              children: cornerKeys,
+              children: [...cornerKeys, const HeaderCornerAgentsKey()],
             ),
           ),
         ],

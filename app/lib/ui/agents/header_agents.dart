@@ -74,7 +74,9 @@ class HeaderTitleText extends ConsumerWidget {
 /// The right side: the agents capsule (when there is one), then [trailing]
 /// (the model chip) except in a subagent conversation.
 class HeaderTrailingSlot extends ConsumerWidget {
-  const HeaderTrailingSlot({super.key, this.trailing});
+  const HeaderTrailingSlot({super.key, this.trailing, this.showAgents = true});
+
+  final bool showAgents;
 
   /// Null on a phone, where the model chip gives its room to the title.
   final Widget? trailing;
@@ -91,10 +93,24 @@ class HeaderTrailingSlot extends ConsumerWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (showsKey) ...[const SizedBox(width: gap), key!],
+        if (showAgents && showsKey) ...[const SizedBox(width: gap), key!],
         if (trailing case final trailing? when !(agents?.isChild ?? false)) ...[const SizedBox(width: gap), trailing],
       ],
     );
+  }
+}
+
+/// The same members action in the folded Duo's 44-point corner column.
+class HeaderCornerAgentsKey extends ConsumerWidget {
+  const HeaderCornerAgentsKey({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final current = ref.watch(_currentAgentsProvider);
+    if (current == null || !(current.$2.hasTeam || current.$2.children > 0)) {
+      return const SizedBox.shrink();
+    }
+    return HeaderAgentsKey(sessionId: current.$1, agents: current.$2, compact: true);
   }
 }
 
@@ -165,7 +181,9 @@ class HeaderBackPill extends StatelessWidget {
 /// also uses in a narrow header: glyph + count). A breathing dot on the glyph
 /// while any of them runs.
 class HeaderAgentsKey extends StatelessWidget {
-  const HeaderAgentsKey({super.key, required this.sessionId, required this.agents});
+  const HeaderAgentsKey({super.key, required this.sessionId, required this.agents, this.compact = false});
+
+  final bool compact;
 
   final String sessionId;
   final HeaderAgents agents;
@@ -229,7 +247,7 @@ class HeaderAgentsKey extends StatelessWidget {
         button: true,
         label: label,
         excludeSemantics: true,
-        child: count == 0
+        child: compact || count == 0
             ? SizedBox.square(
                 dimension: height,
                 child: GlassSurface(

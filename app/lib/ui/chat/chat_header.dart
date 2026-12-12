@@ -226,7 +226,7 @@ class _ChatHeaderState extends ConsumerState<ChatHeader> {
                   // A subagent conversation shows 「‹ 上级对话」 here.
                   HeaderLeadSlot(
                     back: widget.back,
-                    menu: widget.keysStowed || !(chrome?.showsMenuKey ?? true)
+                    menu: !(chrome?.showsMenuKey ?? true)
                         ? const SizedBox.shrink()
                         : SizedBox.square(
                             key: const ValueKey('chat-menu'),
@@ -330,6 +330,7 @@ class _ChatHeaderState extends ConsumerState<ChatHeader> {
                   // conversation has no model chip). Flexible: the chip
                   // takes the width this row gives it.
                   HeaderTrailingSlot(
+                    showAgents: !widget.keysStowed,
                     trailing: switch (widget.trailing) {
                       final trailing? => Flexible(child: _ChipSlot(child: trailing)),
                       null => null,
