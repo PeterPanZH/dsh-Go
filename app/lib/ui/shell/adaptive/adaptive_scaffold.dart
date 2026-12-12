@@ -3,7 +3,6 @@
 // middle, 对话详情 as a column on the right (DSH Web's AppFrame, `push`
 // presentation: the chat gives way, the panel's left edge moves with it).
 
-import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
@@ -193,8 +192,8 @@ class _AdaptiveScaffoldState extends State<AdaptiveScaffold> with TickerProvider
     final layout = widget.layout;
     _sync(layout);
     // A phone-shaped column beside a system rail: the Duo's own menu corner.
-    final railInset = MediaQuery.paddingOf(context).right;
-    final cornerKeys = layout.left == LeftPane.none && railInset > MirroredSideInsets.cutoutInsetMax;
+    final railInset = rightBarInsetOf(context);
+    final cornerKeys = layout.left == LeftPane.none && railInset > 0;
     return AdaptiveChrome(
       cornerKeys: cornerKeys,
       railInset: cornerKeys ? railInset : 0,
@@ -231,8 +230,8 @@ class _AdaptiveScaffoldState extends State<AdaptiveScaffold> with TickerProvider
     final chatLeft = leftExtent > 0 ? leftExtent : inset.left;
     // Corner keys: the chat keeps its own clear of the rail, so its column
     // reaches the window edge and the keys can sit inside the rail's bottom.
-    final cornerKeys = layout.left == LeftPane.none && inset.right > MirroredSideInsets.cutoutInsetMax;
-    final chatRight = cornerKeys ? panelExtent : math.max(panelExtent + inset.right, inset.right);
+    final cornerKeys = AdaptiveChrome.maybeOf(context)!.cornerKeys;
+    final chatRight = panelExtent + (cornerKeys ? 0.0 : inset.right);
     final chatWidth = (window.width - chatLeft - chatRight).clamp(0.0, window.width);
 
     return Stack(
@@ -299,7 +298,7 @@ class _AdaptiveScaffoldState extends State<AdaptiveScaffold> with TickerProvider
           top: 0,
           bottom: 0,
           width: sidebarExtent,
-          child: layout.left != LeftPane.sidebar || widget.sidebar == null || side == 0
+          child: !expanded || widget.sidebar == null || side == 0
               ? const SizedBox.shrink()
               : _Column(
                   media: media,

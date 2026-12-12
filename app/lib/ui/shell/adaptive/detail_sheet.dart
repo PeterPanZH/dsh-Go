@@ -76,7 +76,7 @@ class DetailSheetMetrics {
   factory DetailSheetMetrics.of(Size window, EdgeInsets padding) {
     final full = window.height - topInsetFor(padding) - AdaptiveMetrics.edge;
     return DetailSheetMetrics(
-      width: math.min(window.width, AppSpace.readingWidth + 24),
+      width: math.min(window.width - padding.left - padding.right, AppSpace.readingWidth + 24),
       half: math.min((window.height / 2).roundToDouble(), full),
       full: full,
     );
@@ -259,11 +259,14 @@ class _DetailSheetState extends State<_DetailSheet> with SingleTickerProviderSta
         // Leaving at the finger's speed, the route's value is the position as it is.
         final shown = widget.route.fallVelocity == null ? _enter.value : widget.route.animation!.value;
         final down = math.max(0, -snap * _range) + (1 - shown) * height;
-        return Align(
-          alignment: Alignment.bottomCenter,
-          child: Transform.translate(
-            offset: Offset(0, down),
-            child: SizedBox(key: const ValueKey('detail-sheet'), width: metrics.width, height: height, child: child),
+        return Padding(
+          padding: EdgeInsets.only(left: media.padding.left, right: media.padding.right),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: Transform.translate(
+              offset: Offset(0, down),
+              child: SizedBox(key: const ValueKey('detail-sheet'), width: metrics.width, height: height, child: child),
+            ),
           ),
         );
       },
@@ -291,6 +294,8 @@ class _DetailSheetState extends State<_DetailSheet> with SingleTickerProviderSta
                     child: MediaQuery.removePadding(
                       context: context,
                       removeTop: true,
+                      removeLeft: true,
+                      removeRight: true,
                       child: Builder(builder: widget.route.builder),
                     ),
                   ),

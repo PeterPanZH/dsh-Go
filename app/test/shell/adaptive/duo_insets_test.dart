@@ -7,6 +7,7 @@
 
 import 'package:dsh_app/state/adaptive_layout_state.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
+import 'package:dsh_app/ui/session/session_detail_page.dart';
 import 'package:dsh_app/ui/shell/page_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,6 +67,20 @@ void main() {
     expect(menu.bottom, greaterThan(678 - railWidth));
     // The chat keeps clear of the rail.
     expect(tester.getRect(find.byType(ChatScreen)).right, lessThanOrEqualTo(466));
+  });
+
+  testWidgets('the unfolded detail sheet stays inside the usable window', (tester) async {
+    _duoWindow(tester, const Size(669, 951));
+    await tester.pumpWidget(homeApp());
+    await tester.pump(const Duration(milliseconds: 600));
+
+    SessionDetailPage.open(tester.element(find.byType(ChatScreen)), 's1');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+
+    final sheet = tester.getRect(find.byKey(const ValueKey('detail-sheet')));
+    expect(sheet.left, 0);
+    expect(sheet.right, 669 - railWidth);
   });
 
   testWidgets('对话详情 stands clear of the rail', (tester) async {
