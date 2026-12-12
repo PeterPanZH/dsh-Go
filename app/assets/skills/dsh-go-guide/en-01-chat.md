@@ -9,6 +9,8 @@ Ask the AI anything, send images and files, and steer or stop it while it works.
 
 Tap the menu button at the top left of the chat (or swipe in from the left edge) to open the chat list, then tap **New chat**. There's also a new-chat button at the top right of the chat.
 
+Folded in half on a dual-screen phone (an iPhone Duo, say), the menu key stays top left, while new chat, voice call and members stack in the bottom-right corner and the model picker sits top right; unfold and they return to where they usually are. On a code block or wide table, a sideways drag scrolls the content instead of pulling out either panel.
+
 Type your message and tap the send button. The chat is created when you send the first message, so opening a new chat never leaves an empty one behind. With a hardware keyboard, Enter adds a line break and Ctrl+Enter or ⌘+Enter sends by default; you can switch Enter to send in Settings (see Hardware keyboard below).
 
 ## Choose a model

@@ -2,6 +2,22 @@
 
 每个版本先中文、后英文。发版时把对应版本的正文（不含版本标题）作为 Release 正文，见 `docs/release.md`。
 
+## 1.8.4 · 2026-12-13
+
+### 中文
+
+#### 体验优化与稳定加固
+
+- **iPhone Duo 聊天页控件归位。** 折叠状态下菜单键回到左上角，成员按钮落在右下角与「新对话 / 语音通话」并排，右上角留给模型选择；输入框上方的模型行在这一状态隐去，不再重复。展开后与普通手机上的位置完全不变。
+- **横向滚动不再被侧栏抢走。** 抽屉和快捷面板此前比内容区更早判定横滑方向，在宽表格、长代码行上左滑会把侧栏拉出来，反而滚不动内容；现在与内容区用同一个阈值，横滑先滚内容，从没有横向内容的地方滑动仍照常拉出两侧面板。
+
+### English
+
+#### Improvements & Fixes
+
+- **Chat controls sit where the thumbs are on an iPhone Duo.** Folded, the menu key returns to the top left, the members button joins new chat and voice call in the bottom-right corner, and the model picker keeps the top right; the model row above the composer steps aside there. Unfolded, nothing moves.
+- **A sideways scroll keeps the sideways scroll.** The drawer and the quick panel judged a drag before the content under the finger did, so a left drag across a wide table or a long code line pulled out the sidebar instead of scrolling; both now judge at the content's own threshold — sideways content scrolls, and dragging where there is none still opens either panel.
+
 ## 1.8.3 · 2026-12-12
 
 ### 中文
