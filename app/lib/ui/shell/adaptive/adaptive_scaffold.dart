@@ -20,9 +20,24 @@ import 'adaptive_layout.dart';
 /// ≡ does, and to show the corner key that brings a folded panel back; 对话详情
 /// reads it to choose page, sheet or panel.
 class AdaptiveChrome extends InheritedWidget {
-  const AdaptiveChrome({super.key, required this.layout, required super.child});
+  const AdaptiveChrome({
+    super.key,
+    required this.layout,
+    this.cornerKeys = false,
+    this.railInset = 0,
+    required super.child,
+  });
 
   final AdaptiveLayout layout;
+
+  /// The window puts its system bars in a rail along the right edge (the
+  /// Duo), and this column is the phone-sized one: an app's keys belong in
+  /// that rail's bottom corner, so the chat header stows its own.
+  final bool cornerKeys;
+
+  /// The width of that rail, which a corner-key column keeps its keys inside
+  /// and the chat keeps clear of itself (the column is window-wide then).
+  final double railInset;
 
   static AdaptiveChrome? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AdaptiveChrome>();
 
@@ -31,7 +46,7 @@ class AdaptiveChrome extends InheritedWidget {
       context.getInheritedWidgetOfExactType<AdaptiveChrome>()?.layout;
 
   /// The chat header draws its ≡ key (the rail carries its own).
-  bool get showsMenuKey => layout.left != LeftPane.rail;
+  bool get showsMenuKey => layout.left != LeftPane.rail && !cornerKeys;
 
   /// What the ≡ key says it does.
   String get menuTooltip => menuTooltipFor(layout);
@@ -46,13 +61,16 @@ class AdaptiveChrome extends InheritedWidget {
   bool get showsPanelKey => layout.panelAvailable && !layout.panelShown;
 
   @override
-  bool updateShouldNotify(AdaptiveChrome oldWidget) => oldWidget.layout != layout;
+  bool updateShouldNotify(AdaptiveChrome oldWidget) =>
+      oldWidget.layout != layout || oldWidget.cornerKeys != cornerKeys || oldWidget.railInset != railInset;
 }
 
 /// Lays out the home screen by [layout]:
 ///
 /// ```
-/// compact / medium   ┌──────────── body ────────────┐
+/// compact            ┌──────────── body ────────────┐
+///
+/// medium             ┌ rail ┬──────── body ─────────┐
 ///
 /// expanded           ┌ rail ┬──── body ────┬ panel ┐   (panel shown)
 ///                    ┌── sidebar ──┬──── body ────┐    (room for the list)
@@ -63,10 +81,10 @@ class AdaptiveChrome extends InheritedWidget {
 ///   size or class snaps instead.
 /// - Each column sees itself as the window ([MediaQuery] size and insets):
 ///   the system insets belong to the rail, the sidebar and the panel at
-///   their edge; the chat is set in from them instead (the larger side inset
-///   on both sides on a phone, see [sideInsetFor]) and sees none, and
-///   [BackdropFrame] tells its veils where the column sits in the one page
-///   backdrop painted behind all of them.
+///   their edge; the chat is set in from them instead (each side on its own,
+///   mirrored for a phone on its side, see [MirroredSideInsets]) and sees
+///   none, and [BackdropFrame] tells its veils where the column sits in the
+///   one page backdrop painted behind all of them.
 /// - The body keeps its element across every change (rotation, unfolding),
 ///   so the chat keeps its scroll position and draft.
 /// - The panel is a flat column on the page (not a card), set off from the
@@ -174,7 +192,12 @@ class _AdaptiveScaffoldState extends State<AdaptiveScaffold> with TickerProvider
   Widget build(BuildContext context) {
     final layout = widget.layout;
     _sync(layout);
+    // A phone-shaped column beside a system rail: the Duo's own menu corner.
+    final railInset = MediaQuery.paddingOf(context).right;
+    final cornerKeys = layout.left == LeftPane.none && railInset > MirroredSideInsets.cutoutInsetMax;
     return AdaptiveChrome(
+      cornerKeys: cornerKeys,
+      railInset: cornerKeys ? railInset : 0,
       layout: layout,
       child: LayoutBuilder(
         builder: (context, constraints) => AnimatedBuilder(
@@ -194,16 +217,22 @@ class _AdaptiveScaffoldState extends State<AdaptiveScaffold> with TickerProvider
 
     final railExtent = AdaptiveMetrics.railWidth + inset.left;
     final sidebarExtent = AdaptiveMetrics.sidebarWidth + inset.left;
-    final leftExtent = expanded ? lerpDouble(railExtent, sidebarExtent, side)! : 0.0;
-    final panelFull = _panelWidth + inset.right;
+    // Any window wider than a phone keeps the list on screen: a rail at
+    // 600–840 (an open foldable), a rail or the sidebar above.
+    final persistent = layout.left != LeftPane.none;
+    final leftExtent = persistent ? lerpDouble(railExtent, sidebarExtent, side)! : 0.0;
+    // 对话详情 stands clear of the right inset itself (the Duo's status rail,
+    // a tablet's navigation bar) instead of drawing under it.
+    final panelFull = _panelWidth;
     final panelExtent = expanded && _panelChild != null ? panelFull * shown : 0.0;
-    // The chat keeps clear of the system insets at its edges: on a phone
-    // (on its side) the larger one on both sides (`side_insets.dart`), on a
-    // wide window the rail or sidebar takes the left one and the panel, or
-    // the chat itself, the right one.
-    final mirrored = expanded ? 0.0 : sideInsetFor(inset);
-    final chatLeft = expanded ? leftExtent : mirrored;
-    final chatRight = expanded ? math.max(panelExtent, inset.right) : mirrored;
+    // The chat keeps clear of the system insets at its edges: the rail or
+    // sidebar covers the left one, 对话详情 or the chat itself the right one
+    // (a phone on its side has one cutout-side inset, mirrored there).
+    final chatLeft = leftExtent > 0 ? leftExtent : inset.left;
+    // Corner keys: the chat keeps its own clear of the rail, so its column
+    // reaches the window edge and the keys can sit inside the rail's bottom.
+    final cornerKeys = layout.left == LeftPane.none && inset.right > MirroredSideInsets.cutoutInsetMax;
+    final chatRight = cornerKeys ? panelExtent : math.max(panelExtent + inset.right, inset.right);
     final chatWidth = (window.width - chatLeft - chatRight).clamp(0.0, window.width);
 
     return Stack(
@@ -227,7 +256,7 @@ class _AdaptiveScaffoldState extends State<AdaptiveScaffold> with TickerProvider
         ),
         // 对话详情: full width while it slides, its left edge with the chat's.
         Positioned(
-          left: window.width - panelExtent,
+          left: window.width - panelExtent - inset.right,
           top: 0,
           bottom: 0,
           width: panelFull,
@@ -235,7 +264,7 @@ class _AdaptiveScaffoldState extends State<AdaptiveScaffold> with TickerProvider
               ? const SizedBox.shrink()
               : _PanelColumn(
                   media: media,
-                  origin: Offset(window.width - panelExtent, 0),
+                  origin: Offset(window.width - panelExtent - inset.right, 0),
                   area: window,
                   width: _panelWidth,
                   child: _panelChild!,
@@ -247,7 +276,7 @@ class _AdaptiveScaffoldState extends State<AdaptiveScaffold> with TickerProvider
           top: 0,
           bottom: 0,
           width: railExtent,
-          child: !expanded || widget.rail == null || side == 1
+          child: !persistent || widget.rail == null || side == 1
               ? const SizedBox.shrink()
               : IgnorePointer(
                   ignoring: side > 0.5,
@@ -270,7 +299,7 @@ class _AdaptiveScaffoldState extends State<AdaptiveScaffold> with TickerProvider
           top: 0,
           bottom: 0,
           width: sidebarExtent,
-          child: !expanded || widget.sidebar == null || side == 0
+          child: layout.left != LeftPane.sidebar || widget.sidebar == null || side == 0
               ? const SizedBox.shrink()
               : _Column(
                   media: media,

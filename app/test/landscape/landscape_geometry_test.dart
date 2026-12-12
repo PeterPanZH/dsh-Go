@@ -233,12 +233,17 @@ void main() {
   });
 
   group('600 × 900', () {
-    testWidgets('one column; the composer 12 from the edges', (tester) async {
+    testWidgets('the rail, no panel: the chat 12 in from the rail', (tester) async {
       await _home(tester, w600);
+      final rail = _key(tester, 'rail-menu');
+      expect(rail.left, _near(12));
       final composer = tester.getRect(find.byType(Composer));
-      expect(composer.left, _near(12));
+      final chat = tester.getRect(find.byType(ChatScreen));
+      expect(chat.left, _near(68));
+      expect(composer.left, _near(chat.left + 12));
       expect(composer.right, _near(600 - 12));
-      expect(find.byKey(const ValueKey('rail-menu')), findsNothing);
+      expect(find.byKey(const ValueKey('chat-menu')), findsNothing);
+      expect(find.byKey(const ValueKey('adaptive-panel-hairline')), findsNothing);
     });
   });
 

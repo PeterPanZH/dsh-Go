@@ -34,8 +34,8 @@ void main() {
       expect(WindowClass.of(1280), WindowClass.expanded);
     });
 
-    test('below 840 every column is hidden and the chat is the window', () {
-      for (final width in [360.0, 599.0, 600.0, 720.0, 839.0]) {
+    test('a phone shows no column and the chat is the window', () {
+      for (final width in [360.0, 599.0]) {
         final layout = _resolve(width, height: 900);
         expect(layout.left, LeftPane.none, reason: '$width');
         expect(layout.panelShown, isFalse);
@@ -43,6 +43,39 @@ void main() {
         expect(layout.chatRect, Rect.fromLTWH(0, 0, width, 900));
         expect(layout.menuAction, MenuAction.overlay);
       }
+    });
+
+    test('600–840 keeps the list as a rail, the drawer behind its ≡ key', () {
+      for (final width in [600.0, 669.0, 720.0, 780.0]) {
+        final layout = _resolve(width, height: 900);
+        expect(layout.left, LeftPane.rail, reason: '$width');
+        expect(layout.chatRect.left, AdaptiveMetrics.railWidth, reason: '$width');
+        expect(layout.chatRect.right, width, reason: '$width');
+        expect(layout.panelShown, isFalse);
+        expect(layout.panelAvailable, isFalse);
+        // The sidebar would leave the chat under its reading width.
+        expect(layout.sidebarFits, isFalse, reason: '$width');
+        expect(layout.menuAction, MenuAction.overlay, reason: '$width');
+        expect(layout.detail, DetailPresentation.sheet, reason: '$width');
+      }
+    });
+
+    test('the panel waits for the expanded class, at the grid width', () {
+      // 840 is the first width with a column for 对话详情: the rail, a chat
+      // that keeps its 400, and the panel on its 4dp grid.
+      final layout = _resolve(840, height: 900);
+      expect(layout.left, LeftPane.rail);
+      expect(layout.panelShown, isTrue);
+      expect(layout.panelWidth, AdaptiveMetrics.panelIdeal(840));
+      expect(layout.chatRect.width, greaterThanOrEqualTo(AdaptiveMetrics.chatMin));
+      expect(layout.detail, DetailPresentation.panel);
+      expect(layout.sidebarFits, isFalse);
+      // 839 is a medium window: the sheet, no column to give the panel.
+      final medium = _resolve(839, height: 900);
+      expect(medium.left, LeftPane.rail);
+      expect(medium.panelShown, isFalse);
+      expect(medium.panelAvailable, isFalse);
+      expect(medium.detail, DetailPresentation.sheet);
     });
 
     test('the detail is a page on phones, a sheet in between', () {

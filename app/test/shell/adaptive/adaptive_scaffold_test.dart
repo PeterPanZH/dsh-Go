@@ -189,7 +189,7 @@ void main() {
     expect(_probe(tester, 'chat').media.padding.right, 0);
   });
 
-  for (final size in [const Size(390, 844), const Size(720, 900)]) {
+  for (final size in [const Size(390, 844)]) {
     testWidgets('${size.width.round()} wide: only the chat, untouched', (tester) async {
       _window(tester, size);
       MediaQueryData? outer;
@@ -216,6 +216,19 @@ void main() {
       }
     });
   }
+
+  testWidgets('720 × 900: the rail, the chat beside it, no panel', (tester) async {
+    _window(tester, const Size(720, 900));
+    await _pump(tester, () => _layoutFor(tester));
+    final layout = _layoutFor(tester);
+    expect(layout.windowClass, WindowClass.medium);
+    expect(_rect(tester, 'rail'), const Rect.fromLTWH(0, 0, 68, 900));
+    expect(_rect(tester, 'chat'), layout.chatRect);
+    expect(_rect(tester, 'chat').left, 68);
+    expect(_rect(tester, 'chat').right, 720);
+    expect(find.byKey(const ValueKey('probe-panel')), findsNothing);
+    expect(find.byKey(const ValueKey('probe-sidebar')), findsNothing);
+  });
 
   testWidgets('a phone on its side: the chat set in from both sides alike', (tester) async {
     // Camera on the left; the root mirrors it onto the right.
@@ -261,7 +274,12 @@ void main() {
     tester.state<_HostState>(find.byType(_Host)).rebuild();
     await tester.pump();
     expect(_probe(tester, 'chat'), same(before));
-    expect(_rect(tester, 'chat'), const Rect.fromLTWH(0, 0, 800, 1280));
+    // Upright it is a medium window: the rail, and the panel sliding in
+    // beside a chat that keeps its 400.
+    expect(_rect(tester, 'chat').left, 68);
+    expect(_rect(tester, 'chat').width, greaterThanOrEqualTo(400));
+    await tester.pumpAndSettle();
+    expect(_rect(tester, 'chat'), _layoutFor(tester).chatRect);
 
     _window(tester, const Size(1280, 800));
     tester.state<_HostState>(find.byType(_Host)).rebuild();

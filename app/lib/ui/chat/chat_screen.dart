@@ -133,6 +133,9 @@ import 'widgets/quote_chip.dart';
 import 'widgets/read_only_bar.dart';
 import 'widgets/phone_skill_banner.dart';
 import 'widgets/unknown_results_banner.dart';
+import '../common/side_insets.dart';
+import '../shell/adaptive/adaptive_scaffold.dart';
+import '../shell/page_frame.dart';
 
 /// A turn this long lands with its full beat and chime when it finishes in the conversation on
 /// screen; a shorter one only settles, barely felt (it was watched).
@@ -2108,7 +2111,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       generate: readOnly ? null : generate,
       risk: !pillsBesideStrip,
     );
-    final headerHeight = typing ? MediaQuery.paddingOf(context).top + AppSpace.sm : ChatHeader.heightOf(context);
+    final headerHeight = typing ? topInsetOf(context) + AppSpace.sm : ChatHeader.heightOf(context);
 
     Widget backdrop(Widget child) {
       final framed = widget.backdrop ? WallpaperBackdrop(child: child) : child;
@@ -2300,6 +2303,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                     child: _HeaderAside(
                       aside: typing,
                       child: ChatHeader(
+                        keysStowed: AdaptiveChrome.maybeOf(context)?.cornerKeys ?? false,
                         scrolledUnder: sessionId == null ? null : _scrolledUnder,
                         title: title,
                         status: status,
@@ -2731,7 +2735,46 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         ),
       ),
     );
-    return UiTrace(scope: 'chat', child: screen);
+    // The Duo's windows put the system rail down the right edge; on a phone
+    // its bottom corner is where an app's keys belong, so ≡, ⌕ and 新对话
+    // move there and the bar keeps just the title.
+    final chrome = AdaptiveChrome.maybeOf(context);
+    final railInset = chrome?.cornerKeys ?? false ? chrome!.railInset : 0.0;
+    final cornerMenu = widget.onOpenDrawer;
+    final cornerCall = isChild ? null : _callFromHeader;
+    final cornerNewChat = sessionId == null || isChild || widget.back != null
+        ? null
+        : () {
+            Feel.tick();
+            ref.read(currentSessionProvider.notifier).select(null);
+          };
+    Widget? cornerKey(String id, IconData icon, String tooltip, VoidCallback? onTap) => onTap == null
+        ? null
+        : GlassIconButton(key: ValueKey(id), icon: icon, tooltip: tooltip, onPressed: onTap);
+    final cornerKeys = [
+      cornerKey('corner-new-chat', AppIcons.newChat, l10n.commonNewChat, cornerNewChat),
+      cornerKey('corner-call', AppIcons.call, l10n.speechCallTile, cornerCall),
+      cornerKey('corner-menu', AppIcons.menu, l10n.chatChats, cornerMenu),
+    ].whereType<Widget>().toList();
+    if (railInset == 0) return UiTrace(scope: 'chat', child: screen);
+    return UiTrace(
+      scope: 'chat',
+      child: Stack(
+        children: [
+          Padding(padding: EdgeInsets.only(right: railInset), child: screen),
+          Positioned(
+            right: (railInset - 44) / 2,
+            bottom: MediaQuery.paddingOf(context).bottom + 12,
+            child: Column(
+              key: const ValueKey('rail-corner-keys'),
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: cornerKeys,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   /// What sits on the composer's top-left edge: 「自动允许中 ×」 while this
@@ -2965,7 +3008,7 @@ class _HeaderAside extends StatelessWidget {
               opacity: aside ? 1 : 0,
               duration: duration,
               curve: AppMotion.std,
-              child: TopFade(height: MediaQuery.paddingOf(context).top + 12),
+              child: TopFade(height: topInsetOf(context) + 12),
             ),
           ),
         ),

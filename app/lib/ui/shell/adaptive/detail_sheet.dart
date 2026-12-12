@@ -13,6 +13,7 @@ import '../../../l10n/l10n.dart';
 import '../../common/app_sheet.dart' show SheetDragHandle, SheetDismissal, SheetDismissScope;
 import '../../theme/theme.dart';
 import 'adaptive_layout.dart';
+import '../../common/side_insets.dart';
 
 /// Opens [builder] in the two-height detail sheet.
 ///
@@ -73,7 +74,7 @@ class DetailSheetMetrics {
   const DetailSheetMetrics({required this.width, required this.half, required this.full});
 
   factory DetailSheetMetrics.of(Size window, EdgeInsets padding) {
-    final full = window.height - padding.top - AdaptiveMetrics.edge;
+    final full = window.height - topInsetFor(padding) - AdaptiveMetrics.edge;
     return DetailSheetMetrics(
       width: math.min(window.width, AppSpace.readingWidth + 24),
       half: math.min((window.height / 2).roundToDouble(), full),

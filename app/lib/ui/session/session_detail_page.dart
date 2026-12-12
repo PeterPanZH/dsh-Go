@@ -359,8 +359,9 @@ class _SessionDetailPageState extends ConsumerState<SessionDetailPage> with Tick
     // The page on a wide window (a phone on its side): hero, tabs and
     // content keep the reading column, centred; the bar's keys stay at the
     // edges, like every page's.
+    final edges = pageInsetsFor(MediaQuery.of(context));
     final column = _mode == SessionDetailMode.page
-        ? AppPage.sideFor(MediaQuery.sizeOf(context).width - 2 * sideInsetFor(padding))
+        ? AppPage.sideFor(MediaQuery.sizeOf(context).width - edges.left - edges.right)
         : 0.0;
 
     final barHeight = switch (_mode) {
@@ -369,7 +370,7 @@ class _SessionDetailPageState extends ConsumerState<SessionDetailPage> with Tick
       SessionDetailMode.panel => ChatHeader.barHeightOf(context),
       SessionDetailMode.sheet => 0.0,
     };
-    final barTop = sheet ? 0.0 : padding.top + barHeight;
+    final barTop = sheet ? 0.0 : topInsetFor(padding) + barHeight;
     final bar = switch (_mode) {
       SessionDetailMode.page => _pageBar(context, shownTitle),
       SessionDetailMode.panel => _panelBar(context, barHeight),
@@ -394,7 +395,7 @@ class _SessionDetailPageState extends ConsumerState<SessionDetailPage> with Tick
                       child: _SolidTop(height: barTop, color: band),
                     ),
                   ),
-                  Positioned(left: 0, right: 0, top: padding.top, child: bar),
+                  Positioned(left: 0, right: 0, top: topInsetFor(padding), child: bar),
                 ],
               ),
             ),

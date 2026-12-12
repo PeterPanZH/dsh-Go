@@ -15,6 +15,7 @@ import '../../remote/host_status.dart';
 import '../../theme/app_icons.dart';
 import '../page_frame.dart' show GlassIconButton;
 import 'adaptive_layout.dart';
+import '../../common/side_insets.dart';
 
 /// The rail: ≡ (the whole list) and search on top, level with the chat
 /// header's keys; the host, 网页版 and 设置 at the bottom, level with the
@@ -50,7 +51,7 @@ class AdaptiveRail extends ConsumerWidget {
 
   /// Top of the first key: centred on the chat header's bar.
   static double topOf(BuildContext context) =>
-      MediaQuery.paddingOf(context).top + (ChatHeader.barHeightOf(context) - AdaptiveMetrics.key) / 2;
+      topInsetOf(context) + (ChatHeader.barHeightOf(context) - AdaptiveMetrics.key) / 2;
 
   /// Gap under the last key: the composer's (8 above the gesture bar, or the
   /// screen edge, plus its own 8).
@@ -65,7 +66,7 @@ class AdaptiveRail extends ConsumerWidget {
     const gap = SizedBox(height: AdaptiveMetrics.gap);
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        MediaQuery.paddingOf(context).left + AdaptiveMetrics.edge,
+        pageInsetsFor(MediaQuery.of(context)).left + AdaptiveMetrics.edge,
         topOf(context),
         AdaptiveMetrics.edge,
         bottomOf(context),

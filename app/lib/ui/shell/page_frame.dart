@@ -177,12 +177,17 @@ class _AppPageState extends State<AppPage> {
     final theme = Theme.of(context);
     final padding = MediaQuery.paddingOf(context);
     const barHeight = 56.0;
-    final top = padding.top + barHeight;
+    final top = topInsetFor(padding) + barHeight;
     // Wide windows: one centred column (zero on phones). A phone on its side
-    // keeps the column and the bar's keys clear of the cutout or navigation
-    // bar, on both sides alike.
-    final inset = sideInsetFor(padding);
-    final side = EdgeInsets.symmetric(horizontal: AppPage.sideFor(MediaQuery.sizeOf(context).width, inset: inset));
+    // keeps the column and the bar's keys clear of a cutout on both sides; a
+    // bar along one edge (the Duo's rail) is cleared on that side alone, so
+    // the column keeps its width.
+    final width = MediaQuery.sizeOf(context).width;
+    final edges = pageInsetsFor(MediaQuery.of(context));
+    // Integral, as the bar's keys were before: half-pixel column edges
+    // shimmer against the wallpaper on a hairline.
+    final centre = math.max(0.0, ((width - AppPage.contentWidth) / 2).floorToDouble());
+    final side = EdgeInsets.only(left: math.max(edges.left, centre), right: math.max(edges.right, centre));
     Widget? header;
     if (widget.hero case final hero?) {
       header = hero;
@@ -278,11 +283,11 @@ class _AppPageState extends State<AppPage> {
           Positioned(
             left: 0,
             right: 0,
-            top: padding.top,
+            top: topInsetFor(padding),
             height: barHeight,
             child: BackdropGroup(
               child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12 + inset),
+                padding: EdgeInsets.only(left: 12 + edges.left, right: 12 + edges.right),
                 child: NavigationToolbar(
                   centerMiddle: true,
                   middleSpacing: 8,

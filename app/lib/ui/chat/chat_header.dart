@@ -17,6 +17,7 @@ import '../../state/header_schedule_state.dart';
 import '../../state/sessions_state.dart' show currentSessionProvider;
 import '../agents/header_agents.dart';
 import '../common/fluid_bits.dart';
+import '../common/side_insets.dart';
 import '../common/progressive_blur.dart';
 import '../common/smooth_size.dart';
 import '../common/status_dot.dart';
@@ -66,6 +67,7 @@ class ChatHeader extends ConsumerStatefulWidget {
     this.onNewChat,
     this.onCall,
     this.scrolledUnder,
+    this.keysStowed = false,
   });
 
   final String title;
@@ -91,6 +93,12 @@ class ChatHeader extends ConsumerStatefulWidget {
   /// 「语音通话」 with this conversation; the key sits before 新对话's.
   final VoidCallback? onCall;
 
+  /// The mouse-less phone case that keeps its bar elsewhere: on the Duo the
+  /// window carries a system rail down its right edge, and this screen puts
+  /// ≡ / ⌕ / 新对话 in that rail's bottom corner instead of here, so the
+  /// title keeps the whole bar.
+  final bool keysStowed;
+
   /// Whether content has scrolled under the bar, 0..1. Drives the top fade:
   /// at rest the page is one clean surface, the fade only appears once there is
   /// something to fade (same as every secondary page, see `AppPage`). Null
@@ -109,7 +117,7 @@ class ChatHeader extends ConsumerStatefulWidget {
 
   static double barHeightOf(BuildContext context) => math.max(barHeight, pillHeightOf(context) + 12);
 
-  static double heightOf(BuildContext context) => MediaQuery.paddingOf(context).top + barHeightOf(context) + 8;
+  static double heightOf(BuildContext context) => topInsetOf(context) + barHeightOf(context) + 8;
 
   @override
   ConsumerState<ChatHeader> createState() => _ChatHeaderState();
@@ -143,7 +151,7 @@ class _ChatHeaderState extends ConsumerState<ChatHeader> {
     final dsh = DshColors.of(context);
     final themeStyle = DshThemeStyle.of(context);
     final headerButtonStyle = themeStyle.headerGlass(colors);
-    final top = MediaQuery.paddingOf(context).top;
+    final top = topInsetOf(context);
     final barHeight = ChatHeader.barHeightOf(context);
     final pillHeight = ChatHeader.pillHeightOf(context);
     final baseTitleStyle = theme.textTheme.titleSmall?.copyWith(fontSize: 15, height: 1.3);
@@ -218,7 +226,7 @@ class _ChatHeaderState extends ConsumerState<ChatHeader> {
                   // A subagent conversation shows 「‹ 上级对话」 here.
                   HeaderLeadSlot(
                     back: widget.back,
-                    menu: !(chrome?.showsMenuKey ?? true)
+                    menu: widget.keysStowed || !(chrome?.showsMenuKey ?? true)
                         ? const SizedBox.shrink()
                         : SizedBox.square(
                             key: const ValueKey('chat-menu'),
@@ -335,7 +343,7 @@ class _ChatHeaderState extends ConsumerState<ChatHeader> {
                     children: [
                       SmoothSize(
                         duration: AppMotion.of(context, AppMotion.quick),
-                        child: widget.onCall == null
+                        child: widget.onCall == null || widget.keysStowed
                             ? const SizedBox.shrink()
                             : Padding(
                                 padding: const EdgeInsets.only(left: HeaderTrailingSlot.gap),
@@ -358,7 +366,7 @@ class _ChatHeaderState extends ConsumerState<ChatHeader> {
                       ),
                       SmoothSize(
                         duration: AppMotion.of(context, AppMotion.quick),
-                        child: widget.onNewChat == null
+                        child: widget.onNewChat == null || widget.keysStowed
                             ? const SizedBox.shrink()
                             : Padding(
                                 padding: const EdgeInsets.only(left: HeaderTrailingSlot.gap),

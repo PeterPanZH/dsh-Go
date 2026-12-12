@@ -4,6 +4,11 @@
 // navigation bar) on one side only. Content keeps clear of it on both sides,
 // the way iOS hands out landscape safe areas, so a centred layout stays
 // centred on the glass and left / right keys stay mirror images.
+//
+// A bar along an edge is not a cutout: the iPhone Duo's open display puts
+// the status and navigation bars in an 84pt column on one edge, and content
+// stays clear of that edge only — mirroring it would cost the chat a quarter
+// of a narrow window.
 
 import 'dart:io' show Platform;
 import 'dart:math' as math;
@@ -85,13 +90,63 @@ class MirroredSideInsets extends StatelessWidget {
     return inset;
   }
 
+  /// Wider than a landscape phone's cutout (a Dynamic Island side runs to
+  /// 62) and narrower than the Duo's edge rail (84): an inset this wide is a
+  /// bar of keys, not a notch.
+  static const cutoutInsetMax = 72.0;
+
+  /// Whether a window's side inset is a cutout to mirror, rather than a bar
+  /// along one edge that content only keeps clear of on that side.
+  static bool mirrorSides(MediaQueryData media, [double cutout = 0]) =>
+      media.size.width > media.size.height && math.max(sideInsetFor(media.padding), cutout) <= cutoutInsetMax;
+
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     final cutout = Platform.operatingSystem == 'ohos' ? cutoutInset(media) : 0.0;
+    final mirrored = mirrorSides(media, cutout);
     return MediaQuery(
-      data: media.copyWith(padding: mirror(media.padding, cutout), viewPadding: mirror(media.viewPadding, cutout)),
+      data: media.copyWith(
+        padding: mirrored ? mirror(media.padding, cutout) : media.padding,
+        viewPadding: mirrored ? mirror(media.viewPadding, cutout) : media.viewPadding,
+      ),
       child: child,
     );
   }
+}
+
+/// The air a floating bar keeps above the window's top edge. The Duo's
+/// displays put the status bar in a right-edge rail, so they report no top
+/// inset at all; a row of 44pt keys still reads as cramped and clips its
+/// corner radius when it touches the glass.
+const minTopInset = 10.0;
+
+/// [MediaQuery.paddingOf] with that floor under the top edge.
+double topInsetOf(BuildContext context) =>
+    math.max(MediaQuery.paddingOf(context).top, minTopInset);
+
+/// [topInsetOf] for a known [padding].
+double topInsetFor(EdgeInsets padding) => math.max(padding.top, minTopInset);
+
+/// The width of a bar along the right edge — the Duo's status and
+/// navigation rail — or 0 where the right inset is a cutout to mirror.
+///
+/// Content keeps clear of it on that side alone, and on a phone it is where
+/// the Duo puts an app's menu bar: keys go to the bottom-right corner there.
+double rightBarInsetFor(MediaQueryData media) {
+  if (MirroredSideInsets.mirrorSides(media)) return 0;
+  return media.padding.right > MirroredSideInsets.cutoutInsetMax ? media.padding.right : 0;
+}
+
+/// [rightBarInsetFor] for the window around [context].
+double rightBarInsetOf(BuildContext context) => rightBarInsetFor(MediaQuery.of(context));
+
+/// Horizontal edges a page keeps clear of, mirrored only for a cutout: a bar
+/// along one edge (the Duo's 84pt rail) is cleared on that side alone.
+EdgeInsets pageInsetsFor(MediaQueryData media) {
+  final side = sideInsetFor(media.padding);
+  if (MirroredSideInsets.mirrorSides(media)) {
+    return EdgeInsets.symmetric(horizontal: side);
+  }
+  return EdgeInsets.fromLTRB(media.padding.left, media.padding.top, media.padding.right, media.padding.bottom);
 }

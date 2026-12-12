@@ -22,8 +22,9 @@ enum WindowClass {
   /// conversation detail is a pushed page.
   compact,
 
-  /// 600–840: an open foldable, a small tablet in portrait. The detail is a
-  /// wide bottom sheet with two heights.
+  /// 600–840: an open foldable, a small tablet in portrait. The list is a
+  /// rail there — the sidebar would leave the chat under its reading width —
+  /// and the detail is a wide bottom sheet with two heights.
   medium,
 
   /// ≥ 840: tablets in landscape, large screens. The detail is a persistent
@@ -148,14 +149,16 @@ class AdaptiveLayout {
     bool panelOpen = true,
   }) {
     final windowClass = WindowClass.ofSize(window);
-    if (windowClass != WindowClass.expanded) {
+    if (windowClass == WindowClass.compact) {
       return AdaptiveLayout.compact(window: window, padding: padding, windowClass: windowClass);
     }
     final inner = window.width - padding.left - padding.right;
     // The panel gives way first: down to its minimum, then it doesn't show.
     final room = inner - AdaptiveMetrics.railWidth - AdaptiveMetrics.chatMin;
     final width = math.min(AdaptiveMetrics.panelIdeal(window.width), room);
-    final available = hasSession && width >= AdaptiveMetrics.panelMin;
+    // The panel is a tablet's third column; from 840 up it slides in, below
+    // that 对话详情 is the sheet the class gives it.
+    final available = windowClass == WindowClass.expanded && hasSession && width >= AdaptiveMetrics.panelMin;
     final shown = available && panelOpen;
     final sidebarRoom = inner - AdaptiveMetrics.sidebarWidth - AdaptiveMetrics.chatComfort;
     // A 4dp rounding step must not fold the sidebar as the window grows.

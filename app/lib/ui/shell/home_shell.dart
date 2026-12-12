@@ -306,6 +306,14 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
     // No quick panel beside a sidebar (the swipes are off there), or once
     // it's turned off: one left open goes, at once, as the window changes.
     final sidebar = layout.left == LeftPane.sidebar;
+    // The sidebar is the list on screen now: an open drawer hands over to it
+    // rather than showing the same list twice (a window folding or unfolding
+    // under a thumb).
+    if (sidebar && _drawer.value > 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _layout.left == LeftPane.sidebar) _closeDrawer();
+      });
+    }
     // With a conversation open the panel has that to show, whatever shortcuts it lists.
     final quickPanelOn =
         !sidebar && ref.watch(quickPanelProvider.select((p) => p.available || (p.swipe && sessionId != null)));

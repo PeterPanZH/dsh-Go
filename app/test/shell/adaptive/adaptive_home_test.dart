@@ -188,12 +188,23 @@ void main() {
     });
   });
 
-  group('720 × 900, the wide sheet', () {
-    testWidgets('no rail, no panel: the phone layout', (tester) async {
+  group('720 × 900, the rail and the wide sheet', () {
+    testWidgets('the rail, no panel: the chat beside it', (tester) async {
       await _pumpHome(tester, size: _medium);
-      expect(find.byKey(const ValueKey('rail-menu')), findsNothing);
+      expect(_key(tester, 'rail-menu').left, _near(12));
+      expect(find.byKey(const ValueKey('chat-menu')), findsNothing);
       expect(find.byType(SessionDetailPage), findsNothing);
-      expect(_key(tester, 'chat-menu').left, _near(12));
+      final chat = tester.getRect(find.byType(ChatScreen));
+      expect(chat.left, _near(68));
+      expect(chat.right, _near(720));
+    });
+
+    testWidgets('the rail opens the drawer over the chat', (tester) async {
+      await _pumpHome(tester, size: _medium);
+      await tester.tap(find.byKey(const ValueKey('rail-menu')));
+      await pumpFrames(tester, 8);
+      expect(find.byKey(const ValueKey('persistent-sidebar')), findsNothing);
+      expect(tester.getRect(find.byType(SessionsDrawer)).width, _near(320));
     });
 
     testWidgets('half the window, title and tabs on the sheet\'s 20', (tester) async {
