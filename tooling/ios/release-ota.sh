@@ -34,8 +34,8 @@ while (($#)); do
   esac
 done
 
-[[ -n $version ]] || version=$(sed -n 's/^version: \([0-9][^-+]*\).*/\1/p' "$APP/pubspec.yaml")
-[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "bad version name: $version"
+[[ -n $version ]] || version=$(sed -n 's/^version: \([0-9][^+]*\).*/\1/p' "$APP/pubspec.yaml")
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-misaka\.[1-9][0-9]*)?$ ]] || die "bad version name: $version"
 code=$(python3 "$ROOT/tooling/build_number.py")
 
 if [[ -z $PROFILE ]]; then
@@ -59,7 +59,7 @@ else
   (
     cd "$APP"
     flutter build ios --release --no-codesign \
-      --build-name "$version" --build-number "$code" \
+      --build-name "${version%%-*}" --build-number "$code" \
       --dart-define="DSH_APP_VERSION=$version+$code"
   )
 fi
@@ -117,15 +117,17 @@ notes=$(python3 "$OTA/notes.py" "$ROOT/docs/changelog.md" "$version")
 python3 - "$OTA" "$dist" "$version" "$BASE" "$HOST" "$bundle" "$notes" <<'PAGES'
 import sys
 ota, dist, version, base, host, bundle, notes = sys.argv[1:8]
+# The OTA server serves numeric manifest paths as XML.
+manifest = 'manifest-' + version.replace('-misaka.', '.') + '.plist'
 pages = {
     ('index.html', 'index.html'): {
         '{{VERSION}}': version,
-        '{{INSTALL_URL}}': f'{base}/manifest-{version}.plist',
+        '{{INSTALL_URL}}': f'{base}/{manifest}',
         '{{HOST}}': host,
         '{{NOTES}}': notes,
     },
-    ('manifest.plist', f'manifest-{version}.plist'): {
-        '{{VERSION}}': version,
+    ('manifest.plist', manifest): {
+        '{{VERSION}}': version.split('-')[0],
         '{{IPA_URL}}': f'{base}/dsh-go-{version}.ipa',
         '{{BASE_URL}}': base,
         '{{BUNDLE_ID}}': bundle,

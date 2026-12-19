@@ -51,7 +51,7 @@ final nativeLocaleProvider = Provider<String>((ref) {
     ref.onDispose(() => binding.removeObserver(observer));
   }
   final locale = AppLocale.resolve(chosen, binding.platformDispatcher.locales);
-  return locale.languageCode == 'en' ? 'en' : 'zh-CN';
+  return locale.languageCode == 'zh' ? 'zh-CN' : locale.toLanguageTag();
 });
 
 class _SystemLocales with WidgetsBindingObserver {
@@ -220,7 +220,7 @@ final nativePluginTitleProvider = Provider.family<String, String>((ref, package)
   final bundle = ref.watch(
     installedPluginsProvider.select((s) => s.value?.where((b) => b.name == package).firstOrNull),
   );
-  return bundle?.title() ?? package;
+  return bundle?.title(ref.watch(nativeLocaleProvider)) ?? package;
 });
 
 // ── Stream ───────────────────────────────────────────────────────────────────

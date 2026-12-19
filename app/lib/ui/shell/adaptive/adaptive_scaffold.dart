@@ -214,7 +214,8 @@ class _AdaptiveScaffoldState extends State<AdaptiveScaffold> with TickerProvider
     final side = _side.value;
     final shown = _panel.value;
 
-    final railExtent = AdaptiveMetrics.railWidth + inset.left;
+    // No rail: the desktop window's sidebar stands outside, the chat starts at the edge.
+    final railExtent = widget.rail == null ? 0.0 : AdaptiveMetrics.railWidth + inset.left;
     final sidebarExtent = AdaptiveMetrics.sidebarWidth + inset.left;
     // Any window wider than a phone keeps the list on screen: a rail at
     // 600–840 (an open foldable), a rail or the sidebar above.

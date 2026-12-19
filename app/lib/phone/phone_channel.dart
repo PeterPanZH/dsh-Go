@@ -535,12 +535,26 @@ class A11yKeeperStatus {
 
 /// Snapshot of the native phone-control module (`status` / status events).
 /// Logical interruption only; never an active task or a physical cleanup receipt.
+/// Records of an earlier App process are a hint and never refuse phone calls.
 class PhoneTaskInterruption {
-  const PhoneTaskInterruption({this.state = 'ready', this.count = 0, this.batchToken, this.error});
+  const PhoneTaskInterruption({
+    this.state = 'ready',
+    this.count = 0,
+    this.batchToken,
+    this.error,
+    this.lastTool = '',
+    this.lastDetail = '',
+    this.lastAt,
+  });
   final String state;
   final int count;
   final String? batchToken;
   final String? error;
+
+  /// The newest interrupted task's last action. Records written by 1.9.0 carry only [lastAt].
+  final String lastTool;
+  final String lastDetail;
+  final DateTime? lastAt;
   bool get visible => state != 'ready' || count > 0;
   bool get canAcknowledge => batchToken != null && (state == 'corrupt' || state == 'ready' && count > 0);
 
@@ -566,7 +580,22 @@ class PhoneTaskInterruption {
         (state == 'error' && error != 'loadFailed' && error != 'writeFailed')) {
       return invalid;
     }
-    return PhoneTaskInterruption(state: state, count: count, batchToken: token as String?, error: error as String?);
+    final last = switch (raw['last']) {
+      {'tool': final String tool, 'detail': final String detail, 'at': final int at}
+          // DateTime throws past ±8.64e15 ms; a bad stamp drops only the summary.
+          when state == 'ready' && count > 0 && at > 0 && at <= 8640000000000000 =>
+        (tool, detail, DateTime.fromMillisecondsSinceEpoch(at)),
+      _ => null,
+    };
+    return PhoneTaskInterruption(
+      state: state,
+      count: count,
+      batchToken: token as String?,
+      error: error as String?,
+      lastTool: last?.$1 ?? '',
+      lastDetail: last?.$2 ?? '',
+      lastAt: last?.$3,
+    );
   }
 }
 
@@ -914,7 +943,7 @@ enum AppRule {
 
 /// Labels for well-known packages, used when the native side sends none:
 /// the apps' own names in the app language.
-Map<String, String> get knownAppLabels => AppLocale.isEnglish ? _knownAppLabelsEn : _knownAppLabelsZh;
+Map<String, String> get knownAppLabels => AppLocale.isChinese ? _knownAppLabelsZh : _knownAppLabelsEn;
 
 // l10n:keep-begin the apps' Chinese names (what Chinese systems show)
 const _knownAppLabelsZh = <String, String>{

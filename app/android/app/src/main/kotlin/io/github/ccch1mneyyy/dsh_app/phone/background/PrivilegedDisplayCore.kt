@@ -133,7 +133,17 @@ class PrivilegedDisplayCore internal constructor(
     private val rootTasksMethod by lazy {
         Class.forName("android.app.IActivityTaskManager").getMethod("getAllRootTaskInfosOnDisplay", Int::class.javaPrimitiveType)
     }
+    private val removeTaskMethod by lazy {
+        runCatching {
+            Class.forName("android.app.IActivityTaskManager").getMethod("removeTask", Int::class.javaPrimitiveType)
+        }.getOrNull()
+    }
     private val rootTaskInfoType by lazy { Class.forName("android.app.ActivityTaskManager\$RootTaskInfo") }
+
+    private fun removeDisplayTask(taskId: Int): Boolean {
+        val method = removeTaskMethod ?: return false
+        return runCatching { method.invoke(taskManager, taskId) == true }.getOrDefault(false)
+    }
 
     private fun rootTaskInfos(displayId: Int, allowRemoved: Boolean = true): List<Any> {
         val result = try {
@@ -1156,14 +1166,27 @@ class PrivilegedDisplayCore internal constructor(
             val displayId = releasingDisplayId ?: throw Fault("releaseUnconfirmed")
             if (!displayApiReleased) {
                 val original = display ?: throw Fault("releaseUnconfirmed")
-                // The two-argument platform move is always ON_TOP. Ordinary teardown keeps a
-                // nonempty/unreadable task display owned, so releasing cannot steal focus or lose work.
-                if (!probeDisplay && !selfCheckOwner && targetSequence == null) {
-                    val empty = runCatching {
-                        original.display.isValid && original.display.displayId == displayId &&
-                            displayId > Display.DEFAULT_DISPLAY && rootTaskInfos(displayId, allowRemoved = false).isEmpty()
-                    }.getOrDefault(false)
-                    if (!empty) throw Fault("taskScreenRetained")
+                // Task displays omit DESTROY_CONTENT_ON_REMOVAL so unexpected removal does not discard work.
+                // On explicit teardown, remove tasks scoped to this virtual display before releasing it so
+                // Android does not move them ON_TOP of the main display or leave the display unreleased.
+                if (!probeDisplay && !selfCheckOwner && targetSequence == null &&
+                    original.display.isValid && original.display.displayId == displayId &&
+                    displayId > Display.DEFAULT_DISPLAY) {
+                    BackgroundDisplayRelease.drainDisplayTasks(
+                        displayId = displayId,
+                        readTasks = {
+                            rootTaskInfos(displayId, allowRemoved = false).map { row ->
+                                BackgroundDisplayRelease.RootTask(
+                                    displayId = rootTaskInfoType.getField("displayId").getInt(row),
+                                    taskId = rootTaskInfoType.getField("taskId").getInt(row),
+                                    childTaskIds = (rootTaskInfoType.getField("childTaskIds").get(row) as? IntArray) ?: IntArray(0),
+                                )
+                            }
+                        },
+                        removeTask = ::removeDisplayTask,
+                        nowMs = SystemClock::uptimeMillis,
+                        sleepMs = Thread::sleep,
+                    )
                 }
                 original.release()
                 displayApiReleased = true
@@ -1294,7 +1317,7 @@ class PrivilegedDisplayCore internal constructor(
             response.putBoolean(Proto.POOR, false); response.putInt(Proto.COUNT, 0); return
         }
         // Local preview never enters ScreenSnapshot / MCP. Publish only after the secure verdict.
-        if (trees.ready()) {
+        if (trees.isIdle()) {
             if (shot != null) shot.raw?.let { preview.captured(it) }
             else preview.observationUnavailable(if (captureResult.isSuccess) null else "captureFailed")
         }
@@ -1645,7 +1668,7 @@ class PrivilegedDisplayCore internal constructor(
             if (!lock.tryLock()) return previewReply(request, busy = true)
         } else lock.lock()
         val reply = try {
-            if (enabled) requireTreeReady()
+            if (enabled && !trees.isIdle()) throw Fault("treeCleanupPending")
             if (selfCheckOwner || targetSequence != null) throw Fault("identityChanged")
             val requestedOwner = request.getString(Proto.OWNER)
             if (requestedOwner.isNullOrEmpty() || requestedOwner != owner) throw Fault("identityChanged")

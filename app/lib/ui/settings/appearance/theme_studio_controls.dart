@@ -13,7 +13,7 @@ import '../../common/expand_reveal.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 
-String studioText(String zh, String en) => AppLocale.isEnglish ? en : zh;
+String studioText(String zh, String en) => AppLocale.usesEnglishFallback ? en : zh;
 
 /// One titled group: [basics] always show, [more] sits behind a fold at the bottom.
 class StudioGroup extends StatelessWidget {
@@ -227,7 +227,10 @@ class StudioSlider extends StatelessWidget {
             inactiveColor: scheme.onSurface.withValues(alpha: 0.1),
             onChanged: (raw) {
               final next = _snap(raw);
-              if (next != value) onChanged(next);
+              if (next != value) {
+                Feel.detent();
+                onChanged(next);
+              }
             },
           ),
         ),

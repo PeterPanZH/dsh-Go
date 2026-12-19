@@ -204,7 +204,8 @@ class _WorkshopThemePreviewSheetState extends ConsumerState<WorkshopThemePreview
     return _resolvedTheme ??= (_previewDark ? buildDarkTheme : buildLightTheme)(
       accent: AppAccent.fromThemePack(session.pack),
       glassBlur: _glassBlur,
-      glyphLocale: AppLocale.isEnglish ? AppLocale.zhCN : null,
+      glyphLocale: AppLocale.glyphLocaleFor(AppLocale.current),
+      locale: AppLocale.current,
       themePack: session.pack,
       loadedFonts: session.fonts,
     );
@@ -213,7 +214,7 @@ class _WorkshopThemePreviewSheetState extends ConsumerState<WorkshopThemePreview
   void _toggleApplyAcrossApp(bool value) {
     final session = _session;
     if (session == null || _cleaned) return;
-    Feel.tick();
+    Feel.toggle(value);
     setState(() => _applyAcrossApp = value);
     if (value) {
       _ownsOverride = true;
